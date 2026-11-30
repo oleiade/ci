@@ -1,0 +1,48 @@
+name: Self-test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 6 * * 1"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    uses: $/.github/workflows/go.yml
+    with:
+      working-directory: testdata/go
+
+  go-security:
+    uses: $/.github/workflows/go-security.yml
+    with:
+      working-directory: testdata/go
+
+  rust:
+    uses: $/.github/workflows/rust.yml
+    with:
+      working-directory: testdata/rust
+
+  zizmor:
+    uses: $/.github/workflows/zizmor.yml
+    permissions: {}
+
+  self-test:
+    name: self-test
+    needs: [go, go-security, rust, zizmor]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require every workflow to succeed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -e 'all(.[]; .result == "success")'

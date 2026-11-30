@@ -5,7 +5,9 @@
         "config:recommended",
         ":semanticCommits"
     ],
-    "dependencyDashboard": true,
+    "dependencyDashboard": {
+        "enabled": true
+    },
     "timezone": "UTC",
     "packageRules": [
         {
@@ -30,8 +32,41 @@
             ],
             "groupName": "all non-major dependencies",
             "groupSlug": "all-minor-patch"
+        },
+        {
+            "description": "Require review for oleiade/ci major releases",
+            "matchManagers": [
+                "github-actions"
+            ],
+            "matchPackageNames": [
+                "oleiade/ci"
+            ],
+            "matchUpdateTypes": [
+                "major"
+            ],
+            "automerge": false
+        },
+        {
+            "description": "Merge tested oleiade/ci minor and patch releases",
+            "matchManagers": [
+                "github-actions"
+            ],
+            "matchPackageNames": [
+                "oleiade/ci"
+            ],
+            "matchUpdateTypes": [
+                "minor",
+                "patch"
+            ],
+            "automerge": true,
+            "ignoreTests": false,
+            "groupName": "oleiade/ci workflows",
+            "groupSlug": "oleiade-ci"
         }
     ],
     "prHourlyLimit": 0,
-    "concurrentPRsLimit": 0
+    "github-actions": {
+        "enabled": true
+    },
+    "prConcurrentLimit": 0
 }
