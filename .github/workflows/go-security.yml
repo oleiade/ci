@@ -3,6 +3,11 @@ name: Go Security
 on:
   workflow_call:
     inputs:
+      working-directory:
+        description: "Project directory relative to the repository root"
+        required: false
+        type: string
+        default: "."
       go-version:
         description: "Go version to use (e.g., '1.23', 'stable', 'oldstable')"
         required: false
@@ -14,26 +19,34 @@ on:
         type: string
         default: "false"
 
+permissions:
+  contents: read
+
 jobs:
   security:
     name: Security Scan
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Source
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           submodules: ${{ inputs.submodules }}
           persist-credentials: false
 
       - name: Setup Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version: ${{ inputs.go-version }}
+          cache-dependency-path: ${{ inputs.working-directory }}/go.*
 
       - name: Run Gosec Security Scanner
-        uses: securego/gosec@master
+        uses: securego/gosec@5eb1d104ef85ff2c905c877eb600e8c1dee33a22 # v2.30.0
         with:
-          args: ./...
+          args: ./${{ inputs.working-directory }}/...
 
       - name: Run Go Vulnerability Scanner
-        uses: golang/govulncheck-action@v1
+        uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1
+        with:
+          work-dir: ${{ inputs.working-directory }}
+          cache-dependency-path: ${{ inputs.working-directory }}/go.*
+          repo-checkout: false
