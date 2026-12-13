@@ -1,0 +1,95 @@
+# Repositories maintained with this shared CI.
+#
+# This file is the source of truth for the repository list: an unlisted
+# repository is treated as a library.
+#
+# Fields:
+#   type:      library (others build against it) or application (ships
+#              binaries or images; nobody builds against it).
+#   language:  go or rust.
+#   default-branch: the branch CI and releases run from.
+#   platforms: what a release ships. Libraries ship source only.
+#   workflows: the reusable workflows from this repository the project should
+#              call. Workflows that don't exist yet are listed under
+#              `planned` and move to `workflows` once released.
+
+repositories:
+  goagain:
+    type: application
+    language: go
+    default-branch: main
+    platforms:
+      - container: linux/amd64
+      - container: linux/arm64
+    workflows: [go.yml, go-security.yml]
+    planned: [docker.yml]
+
+  mymy:
+    type: application
+    language: rust
+    default-branch: main
+    platforms:
+      - binary: aarch64-apple-darwin
+      - binary: x86_64-unknown-linux-gnu
+      - binary: aarch64-unknown-linux-gnu
+      - package: deb
+    workflows: [rust.yml]
+    planned: [rust-security.yml, release-dry-run.yml]
+
+  motus:
+    type: application
+    language: rust
+    default-branch: main
+    platforms:
+      - binary: aarch64-apple-darwin
+      - binary: x86_64-unknown-linux-gnu
+      - binary: aarch64-unknown-linux-gnu
+    workflows: [rust.yml]
+    planned: [rust-security.yml, release-dry-run.yml]
+
+  xk6-kv:
+    type: library
+    language: go
+    default-branch: main
+    platforms: [source]
+    workflows: []
+    planned: [go.yml, go-security.yml, api-compat.yml]
+
+  xk6-encoding:
+    type: library
+    language: go
+    default-branch: main
+    platforms: [source]
+    workflows: [go.yml]
+    planned: [go-security.yml, api-compat.yml]
+
+  gomme:
+    type: library
+    language: go
+    default-branch: main
+    platforms: [source]
+    workflows: []
+    planned: [go.yml, api-compat.yml]
+
+  lane:
+    type: library
+    language: go
+    default-branch: master
+    platforms: [source]
+    workflows: []
+    planned: [go.yml, api-compat.yml]
+
+  reflections:
+    type: library
+    language: go
+    default-branch: master
+    platforms: [source]
+    workflows: []
+    planned: [go.yml, api-compat.yml]
+
+  ci:
+    type: library
+    language: github-actions
+    default-branch: main
+    platforms: [reusable-workflows]
+    workflows: [zizmor.yml]
