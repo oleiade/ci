@@ -61,3 +61,10 @@ The final `self-test` job requires every called workflow to succeed, including
 when a dependency fails, is cancelled, or is skipped. Configure this single job
 as a required check on `main`. Add a local call and an entry in its `needs` list
 whenever a reusable workflow is added. No secrets need to be configured.
+
+## Repository inventory
+
+`repos.yml` lists every repository that uses this shared CI: whether it is a
+library or an application, its language, what its releases ship, and which
+reusable workflows it calls or should call. It is data only; no workflow reads
+it yet.
