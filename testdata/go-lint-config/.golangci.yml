@@ -1,0 +1,12 @@
+# Self-test fixture: a repository's own golangci-lint configuration.
+#
+# errcheck is disabled here, while write.go ignores an error that errcheck
+# reports under the shared configuration (configs/golangci.yml). The lint
+# self-test therefore passes only if the workflow uses this file instead of
+# the shared fallback.
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - govet

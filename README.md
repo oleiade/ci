@@ -38,6 +38,50 @@ Go and Go Security accept optional `go-version` (default `stable`) and
 Rust uses the stable toolchain. None declares secrets or outputs; zizmor uses
 the automatically supplied `GITHUB_TOKEN`.
 
+### Go workflow inputs
+
+Every input is optional; the defaults reproduce the workflow's original
+behavior, so existing callers need no changes.
+
+| Input | Default | Effect |
+| --- | --- | --- |
+| `working-directory` | `"."` | Project directory relative to the repository root. |
+| `go-version` | `stable` | Go version for setup-go. |
+| `go-version-file` | `""` | Version file such as `go.mod`, relative to `working-directory`. When set, it replaces `go-version`. |
+| `submodules` | `"false"` | Checkout submodules: `true`, `false`, or `recursive`. |
+| `os` | `'["ubuntu-latest"]'` | JSON array of runners for the build and test jobs. |
+| `go-versions` | `""` | JSON array of Go versions for the build and test jobs. Empty uses `go-version` or `go-version-file`. |
+| `lint` | `false` | Adds a `Lint Go Code` job running golangci-lint v2. |
+| `golangci-lint-version` | pinned release | golangci-lint version for the lint job. Renovate keeps the default current. |
+
+`go-version-file`, `os`, `go-versions`, `lint`, and `golangci-lint-version`
+are newer than v1.1.0; the example assumes they ship in v1.2.0.
+
+```yaml
+jobs:
+  go:
+    uses: oleiade/ci/.github/workflows/go.yml@v1.2.0
+    with:
+      go-version-file: go.mod
+      lint: true
+      os: '["ubuntu-latest", "macos-latest", "windows-latest"]'
+      go-versions: '["oldstable", "stable"]'
+```
+
+Check names: with the default `os` and `go-versions`, the build and test
+jobs keep their names (`Build Go Code`, `Test Go Code`), so required checks
+such as `go / Test Go Code` still match. Setting either input to anything
+else runs one job per runner and Go version and names each
+`Build Go Code (<runner>, <version>)` or `Test Go Code (<runner>, <version>)`;
+update required checks accordingly. The vet, format, and lint jobs always run
+once on `ubuntu-latest`.
+
+The lint job uses the repository's own golangci-lint configuration
+(`.golangci.yml`, `.yaml`, `.toml`, or `.json`) when one exists in
+`working-directory` or a parent directory. Otherwise it uses the shared,
+conservative [`configs/golangci.yml`](configs/golangci.yml) from the same
+oleiade/ci commit as the workflow. When `lint` is false the job is skipped.
+
 Consumers should extend the shared preset in `renovate.json`:
 
 ```json
@@ -53,6 +97,10 @@ passing consumer checks. Major CI updates require manual review and merge.
 Every pull request, push to `main`, and weekly scheduled run calls all four
 reusable workflows locally, using the workflow definitions from that commit.
 Go and Rust run against tiny dependency-free projects under `testdata/`;
+additional Go calls cover linting with the shared configuration and with a
+fixture's own configuration (`testdata/go-lint-config`, which only passes when
+its configuration takes precedence), `go-version-file`, and the `os` and
+`go-versions` matrix inputs;
 zizmor scans this repository's actual workflows with the auditor persona.
 The Go fixture declares its minimum language version while CI selects `stable`,
 so the weekly run exercises upstream toolchain updates.

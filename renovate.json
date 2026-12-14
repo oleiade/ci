@@ -1,4 +1,14 @@
 {
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-    "extends": ["github>oleiade/ci"]
+    "extends": ["github>oleiade/ci"],
+    "customManagers": [
+        {
+            "customType": "regex",
+            "description": "Update input defaults annotated with a renovate comment in the reusable workflows",
+            "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+            "matchStrings": [
+                "# renovate: datasource=(?<datasource>[a-z-]+?) depName=(?<depName>[^\\s]+?)\\s+default:\\s*[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
+            ]
+        }
+    ]
 }

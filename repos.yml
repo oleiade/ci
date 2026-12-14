@@ -68,24 +68,24 @@ repositories:
     language: go
     default-branch: main
     platforms: [source]
-    workflows: []
-    planned: [go.yml, api-compat.yml]
+    workflows: [go.yml]
+    planned: [api-compat.yml]
 
   lane:
     type: library
     language: go
     default-branch: master
     platforms: [source]
-    workflows: []
-    planned: [go.yml, api-compat.yml]
+    workflows: [go.yml]
+    planned: [api-compat.yml]
 
   reflections:
     type: library
     language: go
     default-branch: master
     platforms: [source]
-    workflows: []
-    planned: [go.yml, api-compat.yml]
+    workflows: [go.yml]
+    planned: [api-compat.yml]
 
   ci:
     type: library

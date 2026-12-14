@@ -20,6 +20,34 @@ jobs:
     with:
       working-directory: testdata/go
 
+  # Lint with the shared fallback configuration: testdata/go has none.
+  go-lint-shared:
+    uses: $/.github/workflows/go.yml
+    with:
+      working-directory: testdata/go
+      lint: true
+
+  # Lint with the fixture's own configuration, which must take precedence
+  # over the shared one (see testdata/go-lint-config/.golangci.yml).
+  go-lint-config:
+    uses: $/.github/workflows/go.yml
+    with:
+      working-directory: testdata/go-lint-config
+      lint: true
+
+  go-version-file:
+    uses: $/.github/workflows/go.yml
+    with:
+      working-directory: testdata/go
+      go-version-file: go.mod
+
+  go-matrix:
+    uses: $/.github/workflows/go.yml
+    with:
+      working-directory: testdata/go
+      os: '["ubuntu-latest", "windows-latest"]'
+      go-versions: '["oldstable", "stable"]'
+
   go-security:
     uses: $/.github/workflows/go-security.yml
     with:
@@ -36,7 +64,15 @@ jobs:
 
   self-test:
     name: self-test
-    needs: [go, go-security, rust, zizmor]
+    needs:
+      - go
+      - go-lint-shared
+      - go-lint-config
+      - go-version-file
+      - go-matrix
+      - go-security
+      - rust
+      - zizmor
     if: ${{ always() }}
     runs-on: ubuntu-latest
     permissions: {}

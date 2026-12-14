@@ -13,21 +13,70 @@ on:
         required: false
         type: string
         default: "stable"
+      go-version-file:
+        description: >-
+          Go version file (e.g., 'go.mod', '.go-version'), relative to
+          working-directory. When set, it replaces go-version.
+        required: false
+        type: string
+        default: ""
       submodules:
         description: "Checkout submodules: 'true', 'false', or 'recursive'"
         required: false
         type: string
         default: "false"
+      os:
+        description: >-
+          JSON array of runner labels for the build and test jobs. A value
+          other than the default adds the runner and Go version to those
+          jobs' names.
+        required: false
+        type: string
+        default: '["ubuntu-latest"]'
+      go-versions:
+        description: >-
+          JSON array of Go versions for the build and test jobs (e.g.,
+          '["oldstable", "stable"]'). Empty uses go-version or
+          go-version-file. A non-empty value adds the runner and Go version
+          to those jobs' names.
+        required: false
+        type: string
+        default: ""
+      lint:
+        description: "Run golangci-lint"
+        required: false
+        type: boolean
+        default: false
+      golangci-lint-version:
+        description: "golangci-lint version to use when lint is true (v2 only)"
+        required: false
+        type: string
+        # renovate: datasource=github-releases depName=golangci/golangci-lint
+        default: "v2.15.0"
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Build Go Code
-    runs-on: ubuntu-latest
+    # Names gain a "(runner, Go version)" suffix only when os or go-versions
+    # is set to a non-default value, so default callers keep the check name
+    # "Build Go Code". The name references the matrix context, which stops
+    # GitHub from appending the matrix values itself.
+    name: >-
+      ${{ format('Build Go Code{0}',
+      (join(fromJSON(inputs.os), ',') != 'ubuntu-latest' || inputs.go-versions != '')
+      && format(' ({0}, {1})', matrix.os, matrix.go || inputs.go-version-file || inputs.go-version)
+      || '') }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.os) }}
+        go: ${{ fromJSON(inputs.go-versions != '' && inputs.go-versions || '[""]') }}
     defaults:
       run:
+        shell: bash
         working-directory: ${{ inputs.working-directory }}
     steps:
       - name: Checkout
@@ -39,7 +88,8 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
-          go-version: ${{ inputs.go-version }}
+          go-version: ${{ matrix.go != '' && matrix.go || (inputs.go-version-file == '' && inputs.go-version || '') }}
+          go-version-file: ${{ matrix.go == '' && inputs.go-version-file != '' && format('{0}/{1}', inputs.working-directory, inputs.go-version-file) || '' }}
           cache-dependency-path: ${{ inputs.working-directory }}/go.*
 
       - name: Download dependencies
@@ -49,10 +99,21 @@ jobs:
         run: go build -v ./...
 
   test:
-    name: Test Go Code
-    runs-on: ubuntu-latest
+    # See the build job for how the name stays stable.
+    name: >-
+      ${{ format('Test Go Code{0}',
+      (join(fromJSON(inputs.os), ',') != 'ubuntu-latest' || inputs.go-versions != '')
+      && format(' ({0}, {1})', matrix.os, matrix.go || inputs.go-version-file || inputs.go-version)
+      || '') }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.os) }}
+        go: ${{ fromJSON(inputs.go-versions != '' && inputs.go-versions || '[""]') }}
     defaults:
       run:
+        shell: bash
         working-directory: ${{ inputs.working-directory }}
     steps:
       - name: Checkout
@@ -64,7 +125,8 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
-          go-version: ${{ inputs.go-version }}
+          go-version: ${{ matrix.go != '' && matrix.go || (inputs.go-version-file == '' && inputs.go-version || '') }}
+          go-version-file: ${{ matrix.go == '' && inputs.go-version-file != '' && format('{0}/{1}', inputs.working-directory, inputs.go-version-file) || '' }}
           cache-dependency-path: ${{ inputs.working-directory }}/go.*
 
       - name: Test
@@ -86,7 +148,8 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
-          go-version: ${{ inputs.go-version }}
+          go-version: ${{ inputs.go-version-file == '' && inputs.go-version || '' }}
+          go-version-file: ${{ inputs.go-version-file != '' && format('{0}/{1}', inputs.working-directory, inputs.go-version-file) || '' }}
           cache-dependency-path: ${{ inputs.working-directory }}/go.*
 
       - name: Vet
@@ -108,7 +171,8 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
-          go-version: ${{ inputs.go-version }}
+          go-version: ${{ inputs.go-version-file == '' && inputs.go-version || '' }}
+          go-version-file: ${{ inputs.go-version-file != '' && format('{0}/{1}', inputs.working-directory, inputs.go-version-file) || '' }}
           cache-dependency-path: ${{ inputs.working-directory }}/go.*
 
       - name: Check gofmt
@@ -117,3 +181,68 @@ jobs:
             echo "Go files are not formatted. Run 'gofmt -w .' to fix them."
             exit 1
           fi
+
+  lint:
+    name: Lint Go Code
+    if: ${{ inputs.lint }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: ${{ inputs.submodules }}
+          persist-credentials: false
+
+      # golangci-lint looks for its configuration in the working directory
+      # and its parents. Mirror that lookup, stopping at the repository root,
+      # to decide whether the shared configuration is needed.
+      - name: Find golangci-lint configuration
+        id: config
+        run: |
+          dir="$PWD"
+          while :; do
+            for name in .golangci.yml .golangci.yaml .golangci.toml .golangci.json; do
+              if [ -f "$dir/$name" ]; then
+                echo "Using $dir/$name"
+                echo "shared=false" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            done
+            if [ "$dir" = "$GITHUB_WORKSPACE" ] || [ "$dir" = "/" ]; then
+              break
+            fi
+            dir="$(dirname "$dir")"
+          done
+          echo "No golangci-lint configuration found; using the shared one from oleiade/ci"
+          echo "shared=true" >> "$GITHUB_OUTPUT"
+          echo "args=--config=$GITHUB_WORKSPACE/.oleiade-ci/configs/golangci.yml" >> "$GITHUB_OUTPUT"
+
+      # Checks out this workflow's own repository at the commit the caller
+      # pinned, so the shared configuration matches the workflow version.
+      # Go tooling ignores directories whose names start with a dot.
+      - name: Checkout shared configuration
+        if: ${{ steps.config.outputs.shared == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .oleiade-ci
+          sparse-checkout: configs
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: ${{ inputs.go-version-file == '' && inputs.go-version || '' }}
+          go-version-file: ${{ inputs.go-version-file != '' && format('{0}/{1}', inputs.working-directory, inputs.go-version-file) || '' }}
+          cache-dependency-path: ${{ inputs.working-directory }}/go.*
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: ${{ inputs.golangci-lint-version }}
+          working-directory: ${{ inputs.working-directory }}
+          args: ${{ steps.config.outputs.args }}
