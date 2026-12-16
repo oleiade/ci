@@ -58,6 +58,11 @@ jobs:
     with:
       working-directory: testdata/rust
 
+  rust-security:
+    uses: $/.github/workflows/rust-security.yml
+    with:
+      working-directory: testdata/rust
+
   zizmor:
     uses: $/.github/workflows/zizmor.yml
     permissions: {}
@@ -72,6 +77,7 @@ jobs:
       - go-matrix
       - go-security
       - rust
+      - rust-security
       - zizmor
     if: ${{ always() }}
     runs-on: ubuntu-latest

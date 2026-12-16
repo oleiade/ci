@@ -1,0 +1,35 @@
+name: Rust Security
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: "Project directory relative to the repository root"
+        required: false
+        type: string
+        default: "."
+      checks:
+        description: "Space-separated cargo-deny checks to run (e.g., 'advisories', 'advisories licenses bans sources')"
+        required: false
+        type: string
+        default: "advisories"
+
+permissions:
+  contents: read
+
+jobs:
+  cargo-deny:
+    name: Check for security advisories (cargo-deny)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Look for Rust dependencies with security advisories (cargo-deny)
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check
+          command-arguments: ${{ inputs.checks }}
+          manifest-path: ${{ inputs.working-directory }}/Cargo.toml
