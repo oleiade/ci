@@ -82,6 +82,33 @@ The lint job uses the repository's own golangci-lint configuration
 conservative [`configs/golangci.yml`](configs/golangci.yml) from the same
 oleiade/ci commit as the workflow. When `lint` is false the job is skipped.
 
+### Docker workflow inputs
+
+`docker.yml` builds an image with Buildx and never pushes it: no registry
+login, no secrets, `contents: read` only. Use it on pull requests to exercise
+Dockerfile changes before a release builds the image. Every input is optional.
+
+| Input | Default | Effect |
+| --- | --- | --- |
+| `context` | `"."` | Build context relative to the repository root. |
+| `file` | `""` | Dockerfile path relative to the repository root. Empty uses `<context>/Dockerfile`. |
+| `targets` | `'[""]'` | JSON array of Dockerfile stages, one job each. `""` builds the last stage. |
+| `platforms` | `linux/amd64` | Comma-separated platforms; QEMU is set up for the others. |
+| `build-args` | `""` | Newline-separated `KEY=value` build arguments. |
+| `submodules` | `"false"` | Checkout submodules: `true`, `false`, or `recursive`. |
+
+`docker.yml` is newer than v1.1.0; it ships in the next minor release.
+
+```yaml
+jobs:
+  docker:
+    uses: oleiade/ci/.github/workflows/docker.yml@v1.2.0
+    with:
+      targets: '["api", "mcp"]'
+      platforms: linux/amd64,linux/arm64
+      submodules: recursive
+```
+
 Consumers should extend the shared preset in `renovate.json`:
 
 ```json
@@ -94,13 +121,15 @@ passing consumer checks. Major CI updates require manual review and merge.
 
 ## Self-test
 
-Every pull request, push to `main`, and weekly scheduled run calls all four
-reusable workflows locally, using the workflow definitions from that commit.
+Every pull request, push to `main`, and weekly scheduled run calls every
+reusable workflow locally, using the workflow definitions from that commit.
 Go and Rust run against tiny dependency-free projects under `testdata/`;
 additional Go calls cover linting with the shared configuration and with a
 fixture's own configuration (`testdata/go-lint-config`, which only passes when
 its configuration takes precedence), `go-version-file`, and the `os` and
 `go-versions` matrix inputs;
+Docker builds the two stages of `testdata/docker` for `linux/amd64` and
+`linux/arm64` with a build argument;
 zizmor scans this repository's actual workflows with the auditor persona.
 The Go fixture declares its minimum language version while CI selects `stable`,
 so the weekly run exercises upstream toolchain updates.

@@ -63,6 +63,15 @@ jobs:
     with:
       working-directory: testdata/rust
 
+  docker:
+    uses: $/.github/workflows/docker.yml
+    with:
+      context: testdata/docker
+      targets: '["base", "app"]'
+      platforms: linux/amd64,linux/arm64
+      build-args: |
+        VERSION=self-test
+
   zizmor:
     uses: $/.github/workflows/zizmor.yml
     permissions: {}
@@ -78,6 +87,7 @@ jobs:
       - go-security
       - rust
       - rust-security
+      - docker
       - zizmor
     if: ${{ always() }}
     runs-on: ubuntu-latest
