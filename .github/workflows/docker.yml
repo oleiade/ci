@@ -1,0 +1,72 @@
+name: Docker
+
+# Builds a container image without pushing it, so pull requests exercise
+# Dockerfile changes before a release does. No registry login, no push.
+
+on:
+  workflow_call:
+    inputs:
+      context:
+        description: "Build context, relative to the repository root"
+        required: false
+        type: string
+        default: "."
+      file:
+        description: "Path to the Dockerfile, relative to the repository root (default: <context>/Dockerfile)"
+        required: false
+        type: string
+        default: ""
+      targets:
+        description: "JSON array of Dockerfile stages to build, one job each (e.g., '[\"api\", \"mcp\"]'). '[\"\"]' builds the last stage."
+        required: false
+        type: string
+        default: '[""]'
+      platforms:
+        description: "Comma-separated target platforms (e.g., 'linux/amd64,linux/arm64')"
+        required: false
+        type: string
+        default: "linux/amd64"
+      build-args:
+        description: "Newline-separated build arguments (KEY=value)"
+        required: false
+        type: string
+        default: ""
+      submodules:
+        description: "Check out git submodules: 'false', 'true' or 'recursive'"
+        required: false
+        type: string
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build image${{ matrix.target != '' && format(' ({0})', matrix.target) || '' }} (no push)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(inputs.targets) }}
+    steps:
+      - name: Checkout the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: ${{ inputs.submodules }}
+          persist-credentials: false
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.file }}
+          target: ${{ matrix.target }}
+          platforms: ${{ inputs.platforms }}
+          build-args: ${{ inputs.build-args }}
+          push: false
