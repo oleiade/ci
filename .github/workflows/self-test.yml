@@ -72,6 +72,16 @@ jobs:
       build-args: |
         VERSION=self-test
 
+  # Mirrors the mymy and motus releases: macOS runner, native macOS build,
+  # Linux builds through cargo-zigbuild.
+  release-dry-run:
+    uses: $/.github/workflows/release-dry-run.yml
+    with:
+      working-directory: testdata/rust-release
+      runs-on: macos-latest
+      rust-targets: aarch64-apple-darwin,x86_64-unknown-linux-gnu,aarch64-unknown-linux-gnu
+      zig: true
+
   zizmor:
     uses: $/.github/workflows/zizmor.yml
     permissions: {}
@@ -88,6 +98,7 @@ jobs:
       - rust
       - rust-security
       - docker
+      - release-dry-run
       - zizmor
     if: ${{ always() }}
     runs-on: ubuntu-latest

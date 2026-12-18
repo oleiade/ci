@@ -1,0 +1,9 @@
+[package]
+name = "ci-release-fixture"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "ci-release-fixture"
+path = "src/main.rs"

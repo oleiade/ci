@@ -1,0 +1,79 @@
+name: Release dry run
+
+# Runs GoReleaser in snapshot mode, so pull requests exercise the release
+# configuration and the tools it needs before a tag does. Snapshot mode
+# builds, archives and packages, but never publishes: no secrets, no push.
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: "Project directory relative to the repository root (GoReleaser's working directory)"
+        required: false
+        type: string
+        default: "."
+      config:
+        description: "GoReleaser configuration file, relative to working-directory"
+        required: false
+        type: string
+        default: ".goreleaser.yaml"
+      runs-on:
+        description: "Runner to use; match the one your release workflow uses (e.g., 'macos-latest')"
+        required: false
+        type: string
+        default: "ubuntu-latest"
+      goreleaser-version:
+        description: "GoReleaser version to install (e.g., 'latest', '~> v2')"
+        required: false
+        type: string
+        default: "latest"
+      rust-targets:
+        description: "Comma-separated Rust targets to install on the stable toolchain. Empty skips Rust setup."
+        required: false
+        type: string
+        default: ""
+      zig:
+        description: "Install Zig and cargo-zigbuild, for configurations that build with 'command: zigbuild'"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  snapshot:
+    name: Release dry run (snapshot, no publish)
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - name: Checkout the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup the Rust toolchain
+        if: ${{ inputs.rust-targets != '' }}
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          toolchain: stable
+          target: ${{ inputs.rust-targets }}
+          cache: false
+
+      - name: Setup zig
+        if: ${{ inputs.zig }}
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          use-cache: false
+
+      - name: Install cargo-zigbuild
+        if: ${{ inputs.zig }}
+        run: cargo install --locked cargo-zigbuild
+
+      - name: Run GoReleaser (snapshot)
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          distribution: goreleaser
+          version: ${{ inputs.goreleaser-version }}
+          workdir: ${{ inputs.working-directory }}
+          args: release --snapshot --clean --config=${{ inputs.config }}
