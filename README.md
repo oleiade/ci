@@ -109,6 +109,35 @@ jobs:
       submodules: recursive
 ```
 
+### Release dry run workflow inputs
+
+`release-dry-run.yml` runs `goreleaser release --snapshot --clean`, which
+builds, archives and packages everything the release configuration describes
+but publishes nothing: no secrets, `contents: read` only. Use it on pull
+requests so that changes to the GoReleaser configuration, the toolchain or the
+release tools are exercised before a tag is pushed. Every input is optional.
+
+| Input | Default | Effect |
+| --- | --- | --- |
+| `working-directory` | `"."` | GoReleaser's working directory, relative to the repository root. |
+| `config` | `.goreleaser.yaml` | Configuration file, relative to `working-directory`. |
+| `runs-on` | `ubuntu-latest` | Runner. Use the one your release workflow uses. |
+| `goreleaser-version` | `latest` | GoReleaser version to install. |
+| `rust-targets` | `""` | Comma-separated Rust targets to install on the stable toolchain. Empty skips Rust setup. |
+| `zig` | `false` | Installs Zig and cargo-zigbuild, for builds that use `command: zigbuild`. |
+
+`release-dry-run.yml` is newer than v1.1.0; it ships in the next minor release.
+
+```yaml
+jobs:
+  release-dry-run:
+    uses: oleiade/ci/.github/workflows/release-dry-run.yml@v1.2.0
+    with:
+      runs-on: macos-latest
+      rust-targets: aarch64-apple-darwin,x86_64-unknown-linux-gnu,aarch64-unknown-linux-gnu
+      zig: true
+```
+
 Consumers should extend the shared preset in `renovate.json`:
 
 ```json
@@ -130,6 +159,8 @@ its configuration takes precedence), `go-version-file`, and the `os` and
 `go-versions` matrix inputs;
 Docker builds the two stages of `testdata/docker` for `linux/amd64` and
 `linux/arm64` with a build argument;
+Release dry run builds, archives and packages `testdata/rust-release` with
+GoReleaser in snapshot mode on `macos-latest`, like the mymy and motus releases;
 zizmor scans this repository's actual workflows with the auditor persona.
 The Go fixture declares its minimum language version while CI selects `stable`,
 so the weekly run exercises upstream toolchain updates.

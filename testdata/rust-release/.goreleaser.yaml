@@ -1,0 +1,71 @@
+version: 2
+
+project_name: ci-release-fixture
+
+builds:
+  - id: "fixture-macos"
+    builder: rust
+    binary: ci-release-fixture
+    targets:
+      - aarch64-apple-darwin
+    dir: "."
+    tool: "cargo"
+    command: build
+    flags:
+      - --release
+
+  - id: "fixture-linux"
+    builder: rust
+    binary: ci-release-fixture
+    targets:
+      - x86_64-unknown-linux-gnu
+      - aarch64-unknown-linux-gnu
+    dir: "."
+    command: zigbuild
+    flags:
+      - --release
+
+archives:
+  - id: fixture-archives
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: darwin
+        formats: ["zip"]
+      - goos: linux
+        formats: ["tar.gz"]
+    files:
+      - README.md
+
+nfpms:
+  - id: fixture-packages
+    package_name: ci-release-fixture
+    file_name_template: "{{ .PackageName }}_{{ .Version }}_{{ .Arch }}"
+    vendor: oleiade
+    homepage: https://github.com/oleiade/ci
+    maintainer: oleiade
+    description: Fixture for the release dry run self-test
+    license: MIT
+    formats:
+      - apk
+      - deb
+      - rpm
+      - archlinux
+
+# Like the consumers, the formula's token comes from an environment variable
+# that a dry run doesn't set: snapshot mode must not need it.
+brews:
+  - name: ci-release-fixture
+    repository:
+      owner: oleiade
+      name: ci-release-fixture-tap
+      token: "{{ .Env.DEPLOYMENT_ACCESS_TOKEN }}"
+    directory: Formula
+    homepage: https://github.com/oleiade/ci
+    description: Fixture for the release dry run self-test
+    license: MIT
+    install: |
+      bin.install "ci-release-fixture"
+
+release:
+  draft: true
+  prerelease: auto
