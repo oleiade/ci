@@ -1,0 +1,180 @@
+name: Go API compatibility
+
+# Compares the exported API of a Go module with the same module at a base Git
+# ref, using golang.org/x/exp/cmd/apidiff. Incompatible changes (removed
+# identifiers, changed signatures, ...) fail the job by default, so a library
+# cannot break the code built against it without someone deciding to.
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: "Module directory relative to the repository root"
+        required: false
+        type: string
+        default: "."
+      base-ref:
+        description: "Git ref to compare against. Empty: the pull request's base commit on pull requests, otherwise the latest 'v*' tag reachable from HEAD."
+        required: false
+        type: string
+        default: ""
+      base-working-directory:
+        description: "Module directory at base-ref, relative to the repository root. Empty: working-directory."
+        required: false
+        type: string
+        default: ""
+      go-version:
+        description: "Go version to use (e.g., '1.26', 'stable', 'oldstable')"
+        required: false
+        type: string
+        default: "stable"
+      submodules:
+        description: "Checkout submodules: 'true', 'false', or 'recursive'"
+        required: false
+        type: string
+        default: "false"
+      fail-on-incompatible:
+        description: "Fail the job when incompatible API changes are found"
+        required: false
+        type: boolean
+        default: true
+      apidiff-version:
+        description: "Version of golang.org/x/exp/cmd/apidiff to install"
+        required: false
+        type: string
+        default: "v0.0.0-20261204235906-32bfc6760be1"
+    outputs:
+      compared:
+        description: "'true' when a base was found and compared, 'false' when there was nothing to compare against"
+        value: ${{ jobs.apidiff.outputs.compared }}
+      incompatible:
+        description: "'true' when incompatible API changes were found"
+        value: ${{ jobs.apidiff.outputs.incompatible }}
+
+permissions:
+  contents: read
+
+jobs:
+  apidiff:
+    name: API compatibility
+    runs-on: ubuntu-latest
+    outputs:
+      compared: ${{ steps.compare.outputs.compared }}
+      incompatible: ${{ steps.compare.outputs.incompatible }}
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          submodules: ${{ inputs.submodules }}
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: ${{ inputs.go-version }}
+          cache-dependency-path: ${{ inputs.working-directory }}/go.*
+
+      - name: Install apidiff
+        working-directory: ${{ runner.temp }}
+        env:
+          APIDIFF_VERSION: ${{ inputs.apidiff-version }}
+          GOBIN: ${{ runner.temp }}/apidiff-bin
+          # apidiff needs a newer Go than some callers select; let the go
+          # command fetch the toolchain it requires.
+          GOTOOLCHAIN: auto
+        run: |
+          go install "golang.org/x/exp/cmd/apidiff@${APIDIFF_VERSION}"
+          echo "$GOBIN" >> "$GITHUB_PATH"
+
+      - name: Resolve base ref
+        id: base
+        env:
+          BASE_REF: ${{ inputs.base-ref }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          base="$BASE_REF"
+          if [ -z "$base" ]; then
+            case "$EVENT_NAME" in
+              pull_request|pull_request_target) base="$PR_BASE_SHA" ;;
+              *) base="$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD 2>/dev/null || true)" ;;
+            esac
+          fi
+          if [ -z "$base" ]; then
+            echo "::notice::No base ref (no pull request base and no v* tag); nothing to compare."
+            echo "sha=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sha="$(git rev-parse --verify --quiet "${base}^{commit}")" || {
+            echo "::error::Base ref '${base}' does not resolve to a commit."
+            exit 1
+          }
+          echo "Comparing against ${base} (${sha})"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Compare APIs
+        id: compare
+        env:
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+          HEAD_DIR: ${{ inputs.working-directory }}
+          BASE_DIR: ${{ inputs.base-working-directory || inputs.working-directory }}
+          SUBMODULES: ${{ inputs.submodules }}
+          FAIL_ON_INCOMPATIBLE: ${{ inputs.fail-on-incompatible }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BASE_SHA" ]; then
+            echo "compared=false" >> "$GITHUB_OUTPUT"
+            echo "incompatible=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          worktree="$RUNNER_TEMP/api-base"
+          git worktree add --detach "$worktree" "$BASE_SHA"
+          case "$SUBMODULES" in
+            true) git -C "$worktree" submodule update --init ;;
+            recursive) git -C "$worktree" submodule update --init --recursive ;;
+          esac
+
+          if [ ! -f "$worktree/$BASE_DIR/go.mod" ]; then
+            echo "::notice::No module at '${BASE_DIR}' in the base ref; nothing to compare."
+            echo "compared=false" >> "$GITHUB_OUTPUT"
+            echo "incompatible=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          base_module="$(cd "$worktree/$BASE_DIR" && go mod edit -json | jq -r .Module.Path)"
+          head_module="$(cd "$HEAD_DIR" && go mod edit -json | jq -r .Module.Path)"
+          (cd "$worktree/$BASE_DIR" && apidiff -m -w "$RUNNER_TEMP/base.export" "$base_module")
+          (cd "$HEAD_DIR" && apidiff -m -w "$RUNNER_TEMP/head.export" "$head_module")
+
+          report="$(apidiff -m "$RUNNER_TEMP/base.export" "$RUNNER_TEMP/head.export")"
+          incompatible_changes="$(apidiff -m -incompatible "$RUNNER_TEMP/base.export" "$RUNNER_TEMP/head.export")"
+
+          {
+            echo "## API changes in \`${head_module}\`"
+            echo
+            echo "Compared with \`${base_module}\` at \`${BASE_SHA}\`."
+            echo
+            if [ -n "$report" ]; then
+              echo '```'
+              echo "$report"
+              echo '```'
+            else
+              echo "No exported API changes."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "compared=true" >> "$GITHUB_OUTPUT"
+
+          if [ -n "$incompatible_changes" ]; then
+            echo "incompatible=true" >> "$GITHUB_OUTPUT"
+            echo "$report"
+            if [ "$FAIL_ON_INCOMPATIBLE" = "true" ]; then
+              echo "::error::Incompatible API changes found; see the job summary."
+              exit 1
+            fi
+            echo "::warning::Incompatible API changes found; see the job summary."
+          else
+            echo "incompatible=false" >> "$GITHUB_OUTPUT"
+            echo "${report:-No exported API changes.}"
+          fi

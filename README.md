@@ -138,6 +138,37 @@ jobs:
       zig: true
 ```
 
+### Go API compatibility workflow inputs
+
+`go-api-compat.yml` compares a Go module's exported API with the same module
+at a base Git ref, using `golang.org/x/exp/cmd/apidiff`, and writes the list of
+changes to the job summary. Incompatible changes (a removed identifier, a
+changed signature, ...) fail the job, so a library cannot break the code built
+against it without a decision. Internal packages are not compared. When the
+module does not exist at the base ref, or there is no base, the job passes
+without comparing. Every input is optional.
+
+| Input | Default | Effect |
+| --- | --- | --- |
+| `working-directory` | `"."` | Module directory, relative to the repository root. |
+| `base-ref` | `""` | Ref to compare against. Empty: the pull request's base commit on pull requests, otherwise the latest `v*` tag reachable from `HEAD`. |
+| `base-working-directory` | `""` | Module directory at `base-ref`. Empty: `working-directory`. |
+| `go-version` | `stable` | Go version for setup-go. |
+| `submodules` | `"false"` | Checkout submodules: `true`, `false`, or `recursive`. |
+| `fail-on-incompatible` | `true` | Fail the job when incompatible changes are found. |
+| `apidiff-version` | pinned revision | Version of `golang.org/x/exp/cmd/apidiff` to install. |
+
+Outputs: `compared` (`"true"` when a base was compared) and `incompatible`
+(`"true"` when incompatible changes were found).
+
+`go-api-compat.yml` is newer than v1.1.0; it ships in the next minor release.
+
+```yaml
+jobs:
+  api-compat:
+    uses: oleiade/ci/.github/workflows/go-api-compat.yml@v1.2.0
+```
+
 Consumers should extend the shared preset in `renovate.json`:
 
 ```json
@@ -161,6 +192,10 @@ Docker builds the two stages of `testdata/docker` for `linux/amd64` and
 `linux/arm64` with a build argument;
 Release dry run builds, archives and packages `testdata/rust-release` with
 GoReleaser in snapshot mode on `macos-latest`, like the mymy and motus releases;
+Go API compatibility compares the `testdata/go-api` fixtures (a compatible
+and an incompatible change against the same base, and a module missing from
+the base) and checks the `compared` and `incompatible` outputs, plus
+`testdata/go` against the pull request base or the latest tag;
 zizmor scans this repository's actual workflows with the auditor persona.
 The Go fixture declares its minimum language version while CI selects `stable`,
 so the weekly run exercises upstream toolchain updates.

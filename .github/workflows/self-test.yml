@@ -53,6 +53,37 @@ jobs:
     with:
       working-directory: testdata/go
 
+  # Default base: the pull request's base commit, or the latest v* tag.
+  go-api-compat:
+    uses: $/.github/workflows/go-api-compat.yml
+    with:
+      working-directory: testdata/go
+
+  # The fixtures compare directories at the same commit, so the outcome does
+  # not depend on history. See testdata/go-api/README.md.
+  go-api-compat-compatible:
+    uses: $/.github/workflows/go-api-compat.yml
+    with:
+      working-directory: testdata/go-api/compatible
+      base-working-directory: testdata/go-api/base
+      base-ref: HEAD
+
+  go-api-compat-incompatible:
+    uses: $/.github/workflows/go-api-compat.yml
+    with:
+      working-directory: testdata/go-api/incompatible
+      base-working-directory: testdata/go-api/base
+      base-ref: HEAD
+      fail-on-incompatible: false
+
+  # A module that does not exist at the base ref is new: nothing to compare.
+  go-api-compat-new-module:
+    uses: $/.github/workflows/go-api-compat.yml
+    with:
+      working-directory: testdata/go-api/base
+      base-working-directory: testdata/go-api/does-not-exist
+      base-ref: HEAD
+
   rust:
     uses: $/.github/workflows/rust.yml
     with:
@@ -95,6 +126,10 @@ jobs:
       - go-version-file
       - go-matrix
       - go-security
+      - go-api-compat
+      - go-api-compat-compatible
+      - go-api-compat-incompatible
+      - go-api-compat-new-module
       - rust
       - rust-security
       - docker
@@ -109,3 +144,13 @@ jobs:
           RESULTS: ${{ toJSON(needs) }}
         run: |
           echo "$RESULTS" | jq -e 'all(.[]; .result == "success")'
+
+      - name: Require go-api-compat to detect what the fixtures change
+        env:
+          COMPATIBLE: ${{ toJSON(needs.go-api-compat-compatible.outputs) }}
+          INCOMPATIBLE: ${{ toJSON(needs.go-api-compat-incompatible.outputs) }}
+          NEW_MODULE: ${{ toJSON(needs.go-api-compat-new-module.outputs) }}
+        run: |
+          echo "$COMPATIBLE" | jq -e '.compared == "true" and .incompatible == "false"'
+          echo "$INCOMPATIBLE" | jq -e '.compared == "true" and .incompatible == "true"'
+          echo "$NEW_MODULE" | jq -e '.compared == "false" and .incompatible == "false"'
