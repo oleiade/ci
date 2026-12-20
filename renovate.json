@@ -9,6 +9,14 @@
             "matchStrings": [
                 "# renovate: datasource=(?<datasource>[a-z-]+?) depName=(?<depName>[^\\s]+?)\\s+default:\\s*[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
             ]
+        },
+        {
+            "customType": "regex",
+            "description": "Update tool versions pinned in workflow env variables annotated with a renovate comment",
+            "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+            "matchStrings": [
+                "# renovate: datasource=(?<datasource>[a-z-]+?) depName=(?<depName>[^\\s]+?)\\s+[A-Z][A-Z0-9_]*_VERSION:\\s*[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
+            ]
         }
     ]
 }

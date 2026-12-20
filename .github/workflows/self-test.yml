@@ -113,6 +113,33 @@ jobs:
       rust-targets: aarch64-apple-darwin,x86_64-unknown-linux-gnu,aarch64-unknown-linux-gnu
       zig: true
 
+  # Validate the shared Renovate preset and this repository's own Renovate
+  # configuration. Consumers extend default.json from main, so a broken preset
+  # would reach every repository on its next Renovate run.
+  renovate-config:
+    name: Validate Renovate configuration
+    runs-on: ubuntu-latest
+    permissions: {}
+    env:
+      # renovate: datasource=npm depName=renovate
+      RENOVATE_VERSION: 45.15.6
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Validate default.json and renovate.json
+        run: >-
+          npx --yes --package "renovate@${RENOVATE_VERSION}" --
+          renovate-config-validator --strict --no-global
+          default.json renovate.json
+
   zizmor:
     uses: $/.github/workflows/zizmor.yml
     permissions: {}
@@ -134,6 +161,7 @@ jobs:
       - rust-security
       - docker
       - release-dry-run
+      - renovate-config
       - zizmor
     if: ${{ always() }}
     runs-on: ubuntu-latest
