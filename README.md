@@ -179,6 +179,11 @@ The GitHub Actions manager tracks reusable workflow references. The preset
 merges minor and patch CI updates after the existing 14-day release age and
 passing consumer checks. Major CI updates require manual review and merge.
 
+Security fixes skip the release age. Renovate raises them from GitHub's
+Dependabot alerts (where the repository enables them) and from the OSV
+database (`osvVulnerabilityAlerts`, direct dependencies only), and opens the
+fix PR as soon as a patched version exists.
+
 ## Self-test
 
 Every pull request, push to `main`, and weekly scheduled run calls every
