@@ -9,6 +9,10 @@
         "enabled": true
     },
     "timezone": "UTC",
+    "osvVulnerabilityAlerts": true,
+    "vulnerabilityAlerts": {
+        "minimumReleaseAge": null
+    },
     "packageRules": [
         {
             "description": "Auto-merge minor, patch, pin, and digest updates",
