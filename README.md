@@ -188,9 +188,10 @@ Lock files are refreshed weekly (`lockFileMaintenance`, before 4am UTC on
 Mondays) under the same 14-day release age. Of the managers these repositories
 use, only Cargo supports it. Renovate passes the age to cargo
 (`minimumReleaseAgePackageManagerSync`), which needs Rust 1.100.0 or later to
-enforce it, so the preset makes Renovate run cargo with Rust `>=1.100.0`. This
-only sets the toolchain Renovate uses; it doesn't change any crate's
-`rust-version`. Cargo then also skips crates younger than 14 days when it
+enforce it, so the preset makes Renovate run cargo with Rust `1.100` (the
+latest 1.100.x; Renovate in this repository moves it to newer minors after the
+same release age). This only sets the toolchain Renovate uses; it doesn't
+change any crate's `rust-version`. Cargo then also skips crates younger than 14 days when it
 resolves the lock file for ordinary Cargo updates.
 
 ## Self-test
