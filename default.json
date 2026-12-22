@@ -13,6 +13,16 @@
     "vulnerabilityAlerts": {
         "minimumReleaseAge": null
     },
+    "lockFileMaintenance": {
+        "enabled": true,
+        "minimumReleaseAge": "14 days"
+    },
+    "cargo": {
+        "minimumReleaseAgePackageManagerSync": true,
+        "constraints": {
+            "rust": ">=1.100.0"
+        }
+    },
     "packageRules": [
         {
             "description": "Auto-merge minor, patch, pin, and digest updates",
