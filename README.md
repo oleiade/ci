@@ -194,6 +194,13 @@ same release age). This only sets the toolchain Renovate uses; it doesn't
 change any crate's `rust-version`. Cargo then also skips crates younger than 14 days when it
 resolves the lock file for ordinary Cargo updates.
 
+Indirect Go dependencies (`// indirect` in `go.mod`) are updated only in Go
+applications, listed by name in the preset (`matchRepositories`; currently
+`oleiade/goagain`, from `repos.yml`). Libraries keep Renovate's default of
+leaving them alone, because every bump in a library raises the minimum
+version for everyone who builds against it. Add a repository there when a new
+Go application joins `repos.yml`.
+
 ## Self-test
 
 Every pull request, push to `main`, and weekly scheduled run calls every

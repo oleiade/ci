@@ -48,6 +48,19 @@
             "groupSlug": "all-minor-patch"
         },
         {
+            "description": "Update indirect Go dependencies in Go applications only (repos.yml); libraries keep Renovate's default of skipping them",
+            "matchRepositories": [
+                "oleiade/goagain"
+            ],
+            "matchManagers": [
+                "gomod"
+            ],
+            "matchDepTypes": [
+                "indirect"
+            ],
+            "enabled": true
+        },
+        {
             "description": "Require review for oleiade/ci major releases",
             "matchManagers": [
                 "github-actions"
