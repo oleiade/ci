@@ -3,7 +3,8 @@
     "description": "My central Renovate config",
     "extends": [
         "config:recommended",
-        ":semanticCommits"
+        ":semanticCommits",
+        "helpers:pinGitHubActionDigests"
     ],
     "dependencyDashboard": {
         "enabled": true
@@ -59,6 +60,27 @@
                 "indirect"
             ],
             "enabled": true
+        },
+        {
+            "description": "Keep reusable workflow calls on their release tag: consumers pin oleiade/ci by tag, and only actions are pinned by digest",
+            "matchManagers": [
+                "github-actions"
+            ],
+            "matchDepTypes": [
+                "workflow"
+            ],
+            "pinDigests": false
+        },
+        {
+            "description": "Pin every action digest of a repository in one PR",
+            "matchManagers": [
+                "github-actions"
+            ],
+            "matchUpdateTypes": [
+                "pinDigest"
+            ],
+            "groupName": "pin GitHub Action digests",
+            "groupSlug": "pin-action-digests"
         },
         {
             "description": "Require review for oleiade/ci major releases",
