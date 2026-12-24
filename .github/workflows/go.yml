@@ -52,7 +52,7 @@ on:
         required: false
         type: string
         # renovate: datasource=github-releases depName=golangci/golangci-lint
-        default: "v2.15.0"
+        default: "v2.16.0"
 
 permissions:
   contents: read
