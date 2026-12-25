@@ -175,6 +175,21 @@ Consumers should extend the shared preset in `renovate.json`:
 {"extends": ["github>oleiade/ci"]}
 ```
 
+Two typed presets build on it, one per `type` in `repos.yml`:
+
+| Preset | File | Adds to `default.json` |
+| --- | --- | --- |
+| `github>oleiade/ci:application` | `application.json` | Updates indirect Go dependencies. |
+| `github>oleiade/ci:library` | `library.json` | Nothing yet; indirect Go dependencies stay untouched. |
+
+```json
+{"extends": ["github>oleiade/ci:application"]}
+```
+
+Rules that differ by repository type belong in these files. `default.json`
+keeps the behaviour every repository has today, so a repository that still
+extends `github>oleiade/ci` sees no change.
+
 The GitHub Actions manager tracks reusable workflow references. The preset
 merges minor and patch CI updates after the existing 14-day release age and
 passing consumer checks. Major CI updates require manual review and merge.
@@ -195,11 +210,12 @@ change any crate's `rust-version`. Cargo then also skips crates younger than 14 
 resolves the lock file for ordinary Cargo updates.
 
 Indirect Go dependencies (`// indirect` in `go.mod`) are updated only in Go
-applications, listed by name in the preset (`matchRepositories`; currently
-`oleiade/goagain`, from `repos.yml`). Libraries keep Renovate's default of
-leaving them alone, because every bump in a library raises the minimum
-version for everyone who builds against it. Add a repository there when a new
-Go application joins `repos.yml`.
+applications: by `application.json`, and, until goagain extends it, by a rule
+in `default.json` that names `oleiade/goagain` (`matchRepositories`). Libraries
+keep Renovate's default of leaving them alone, because every bump in a library
+raises the minimum version for everyone who builds against it. A new Go
+application extends `github>oleiade/ci:application` instead of being added to
+that list.
 
 ## Self-test
 

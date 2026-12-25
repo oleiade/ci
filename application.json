@@ -1,0 +1,17 @@
+{
+    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+    "description": "Renovate preset for applications (repos.yml type: application): ship binaries or images, nobody builds against them",
+    "extends": ["github>oleiade/ci"],
+    "packageRules": [
+        {
+            "description": "Update indirect Go dependencies: an application's dependency versions constrain no one else",
+            "matchManagers": [
+                "gomod"
+            ],
+            "matchDepTypes": [
+                "indirect"
+            ],
+            "enabled": true
+        }
+    ]
+}
