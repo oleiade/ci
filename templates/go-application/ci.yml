@@ -1,0 +1,21 @@
+# Caller template: Go application (ships binaries or images; nobody builds
+# against it). Copy to .github/workflows/ci.yml and replace $default-branch
+# with the repository's default branch. See templates/README.md.
+name: CI
+
+on:
+  push:
+    branches: [$default-branch]
+  pull_request:
+    branches: [$default-branch]
+
+permissions:
+  contents: read
+
+jobs:
+  # The Go version from go.mod, which is the one the application ships with.
+  go:
+    uses: oleiade/ci/.github/workflows/go.yml@v1.2.0
+    with:
+      go-version-file: go.mod
+      lint: true

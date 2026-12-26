@@ -1,0 +1,36 @@
+# Caller template: Go library (others build against it).
+# Copy to .github/workflows/ci.yml and replace $default-branch with the
+# repository's default branch. See templates/README.md.
+name: CI
+
+on:
+  push:
+    branches: [$default-branch]
+  pull_request:
+    branches: [$default-branch]
+
+permissions:
+  contents: read
+
+jobs:
+  # The minimum Go version, read from go.mod: what people building against
+  # the library need. Lint runs here too.
+  go:
+    uses: oleiade/ci/.github/workflows/go.yml@v1.2.0
+    with:
+      go-version-file: go.mod
+      lint: true
+
+  # The latest Go release.
+  go-stable:
+    uses: oleiade/ci/.github/workflows/go.yml@v1.2.0
+    with:
+      go-version: stable
+
+  # Fails when a pull request makes an incompatible change to the exported
+  # API, compared with the pull request's base. Pull requests only: once a
+  # breaking change is accepted and merged, pushes to the default branch
+  # stay green until the next major release.
+  api-compat:
+    if: ${{ github.event_name == 'pull_request' }}
+    uses: oleiade/ci/.github/workflows/go-api-compat.yml@v1.2.0

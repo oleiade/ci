@@ -234,7 +234,9 @@ Go API compatibility compares the `testdata/go-api` fixtures (a compatible
 and an incompatible change against the same base, and a module missing from
 the base) and checks the `compared` and `incompatible` outputs, plus
 `testdata/go` against the pull request base or the latest tag;
-zizmor scans this repository's actual workflows with the auditor persona.
+zizmor scans this repository's actual workflows with the auditor persona;
+`Check caller templates` checks `templates/` and `repos.yml` statically (see
+[templates/README.md](templates/README.md)).
 The Go fixture declares its minimum language version while CI selects `stable`,
 so the weekly run exercises upstream toolchain updates.
 
@@ -247,5 +249,13 @@ whenever a reusable workflow is added. No secrets need to be configured.
 
 `repos.yml` lists every repository that uses this shared CI: whether it is a
 library or an application, its language, what its releases ship, and which
-reusable workflows it calls or should call. It is data only; no workflow reads
-it yet.
+reusable workflows it calls or should call, and the caller template its
+workflow files follow. Self-test reads it to check that each repository's
+`workflows` plus `planned` match its template.
+
+## Caller templates
+
+[`templates/`](templates) holds one set of caller workflow files per
+repository type (`go-library`, `go-application`, `rust-application`). Copy a
+template's files into a repository's `.github/workflows/` and adjust the
+inputs its comments point at. See [templates/README.md](templates/README.md).

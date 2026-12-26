@@ -1,0 +1,22 @@
+# Caller template: Go application that ships a container image.
+# Copy to .github/workflows/docker.yml when the repository has a Dockerfile,
+# and replace $default-branch with the repository's default branch.
+# See templates/README.md.
+name: Docker
+
+on:
+  pull_request:
+    branches: [$default-branch]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Builds every image the release publishes, for every released platform,
+  # without logging in or pushing. Set targets and platforms to match the
+  # release workflow.
+  docker:
+    uses: oleiade/ci/.github/workflows/docker.yml@v1.2.0
+    with:
+      platforms: linux/amd64,linux/arm64
