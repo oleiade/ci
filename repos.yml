@@ -12,10 +12,14 @@
 #   workflows: the reusable workflows from this repository the project should
 #              call. Workflows that don't exist yet are listed under
 #              `planned` and move to `workflows` once released.
+#   template:  the caller template under templates/ the project's workflow
+#              files follow. Self-test checks that `workflows` plus `planned`
+#              are exactly the workflows that template calls.
 
 repositories:
   goagain:
     type: application
+    template: go-application
     language: go
     default-branch: main
     platforms:
@@ -26,6 +30,7 @@ repositories:
 
   mymy:
     type: application
+    template: rust-application
     language: rust
     default-branch: main
     platforms:
@@ -38,6 +43,7 @@ repositories:
 
   motus:
     type: application
+    template: rust-application
     language: rust
     default-branch: main
     platforms:
@@ -49,6 +55,7 @@ repositories:
 
   xk6-kv:
     type: library
+    template: go-library
     language: go
     default-branch: main
     platforms: [source]
@@ -57,6 +64,7 @@ repositories:
 
   xk6-encoding:
     type: library
+    template: go-library
     language: go
     default-branch: main
     platforms: [source]
@@ -65,27 +73,30 @@ repositories:
 
   gomme:
     type: library
+    template: go-library
     language: go
     default-branch: main
     platforms: [source]
     workflows: [go.yml]
-    planned: [go-api-compat.yml]
+    planned: [go-security.yml, go-api-compat.yml]
 
   lane:
     type: library
+    template: go-library
     language: go
     default-branch: master
     platforms: [source]
     workflows: [go.yml]
-    planned: [go-api-compat.yml]
+    planned: [go-security.yml, go-api-compat.yml]
 
   reflections:
     type: library
+    template: go-library
     language: go
     default-branch: master
     platforms: [source]
     workflows: [go.yml]
-    planned: [go-api-compat.yml]
+    planned: [go-security.yml, go-api-compat.yml]
 
   ci:
     type: library

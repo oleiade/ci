@@ -140,6 +140,21 @@ jobs:
           renovate-config-validator --strict --no-global
           default.json application.json library.json renovate.json
 
+  # The caller templates call workflows at a release tag, so nothing here runs
+  # them. Check them against the workflows they call and against repos.yml.
+  templates:
+    name: Check caller templates
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Check templates/ and repos.yml
+        run: python3 .github/scripts/check-templates.py
+
   zizmor:
     uses: $/.github/workflows/zizmor.yml
     permissions: {}
@@ -162,6 +177,7 @@ jobs:
       - docker
       - release-dry-run
       - renovate-config
+      - templates
       - zizmor
     if: ${{ always() }}
     runs-on: ubuntu-latest

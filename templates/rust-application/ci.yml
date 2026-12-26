@@ -1,0 +1,26 @@
+# Caller template: Rust application (ships binaries; nobody builds against
+# it). Copy to .github/workflows/ci.yml and replace $default-branch with the
+# repository's default branch. See templates/README.md.
+name: CI
+
+on:
+  push:
+    branches: [$default-branch]
+  pull_request:
+    branches: [$default-branch]
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    uses: oleiade/ci/.github/workflows/rust.yml@v1.2.0
+
+  # Builds and packages everything .goreleaser.yaml describes, publishing
+  # nothing. Set runs-on and rust-targets to match the release workflow.
+  release-dry-run:
+    uses: oleiade/ci/.github/workflows/release-dry-run.yml@v1.2.0
+    with:
+      runs-on: macos-latest
+      rust-targets: aarch64-apple-darwin,x86_64-unknown-linux-gnu,aarch64-unknown-linux-gnu
+      zig: true
