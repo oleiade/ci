@@ -210,12 +210,10 @@ change any crate's `rust-version`. Cargo then also skips crates younger than 14 
 resolves the lock file for ordinary Cargo updates.
 
 Indirect Go dependencies (`// indirect` in `go.mod`) are updated only in Go
-applications: by `application.json`, and, until goagain extends it, by a rule
-in `default.json` that names `oleiade/goagain` (`matchRepositories`). Libraries
-keep Renovate's default of leaving them alone, because every bump in a library
-raises the minimum version for everyone who builds against it. A new Go
-application extends `github>oleiade/ci:application` instead of being added to
-that list.
+applications, by `application.json`. Libraries keep Renovate's default of
+leaving them alone, because every bump in a library raises the minimum version
+for everyone who builds against it. A new Go application extends
+`github>oleiade/ci:application`.
 
 ## Self-test
 
